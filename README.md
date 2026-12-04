@@ -34,10 +34,9 @@ Espone principalmente due endpoint:
 
 ---
 
-## 🚀 Guida Rapida per i Compagni (Setup e Test)
+## 🚀 Guida Rapida
 
-### 1. Avvio dell'Infrastruttura
-Assicuratevi di essere connessi alla VPN universitaria (per raggiungere i sensori hardware) e di avere Docker attivo. Nella cartella `docker/` eseguite:
+Assicuratevi di essere connessi alla VPN universitaria UniSannio (per raggiungere i sensori hardware) e di avere Docker attivo. Nella cartella `docker/` eseguite:
 
 ```bash
 docker compose up -d --build
@@ -47,56 +46,4 @@ Servizi attivi:
 - Prometheus: http://localhost:9090
 - Grafana: http://localhost:3000 (Importate il file dashboard_grafana.json per visualizzare la dashboard configurata).
 - API Middleware: http://localhost:8000/docs.
- 
-### 2. Regole Metodologiche per i Test AI sulla VM
-Per evitare errori di misurazione dovuti alla granularità di campionamento dello scraper:
-* **Durata della Run ($\ge 3\text{--}5$ minuti)**: Non lanciate script di durata inferiore a 60 secondi. Fate girare l'inferenza o il training in batch continui (es. elaborazione di un dataset di test con $N \ge 1000$ campioni) per catturare un numero statisticamente rilevante di campionamenti a 15s.
-* **Gruppo di Controllo (Baseline Idle)**: Prima di ogni test, registrate una finestra di 5-10 minuti a macchina scarica (usando il file baseline_idle_dl380a.csv come riferimento) per isolare il consumo di baseload (~252 W fissi) dal carico computazionale dinamico dell'AI.
-
-### 3. Script Python per Automatizzare il Test e Salvare i Risultati
-Durante l'esecuzione del vostro modello sulla VM, potete incapsulare il test con questo script Python per interrogare l'API e salvare in automatico il riepilogo SCI e la serie storica in CSV:Pythonimport time
-
-```python
-import json
-import requests
-
-API_URL = "http://localhost:8000/api/v1/telemetry"
-TEST_NAME = "modello_ai_test_1"
-FUNCTIONAL_UNITS_R = 1000  # Es. numero di inferenze o token generati
-
-print(f"[*] Avvio test: {TEST_NAME}...")
-time.sleep(15)  # Margine di stabilizzazione
-
-start_ts = time.time()
-
-# ==========================================
-# INSERITE QUI IL VOSTRO CODICE DI INFERENZA
-# (Assicuratevi che duri almeno 3-5 minuti)
-# ==========================================
-time.sleep(180)  # Simulazione durata test (3 min)
-
-end_ts = time.time()
-
-# 1. Download Riepilogo SCI (JSON)
-summary = requests.get(f"{API_URL}/summary", params={
-    "start": start_ts,
-    "end": end_ts,
-    "functional_units": FUNCTIONAL_UNITS_R
-}).json()
-
-with open(f"summary_{TEST_NAME}.json", "w") as f:
-    json.dump(summary, f, indent=4)
-
-# 2. Download Serie Storica allineata (CSV per R / Python)
-csv_data = requests.get(f"{API_URL}/timeseries", params={
-    "start": start_ts,
-    "end": end_ts,
-    "format": "csv"
-}).text
-
-with open(f"timeseries_{TEST_NAME}.csv", "w") as f:
-    f.write(csv_data)
-
-print(f"[+] Test completati. Salvati: summary_{TEST_NAME}.json e timeseries_{TEST_NAME}.csv")
-print("[+] SCI Score ottenuto:", summary.get("sci_framework", {}).get("sci_score_g_co2eq_per_R"))
 ```
