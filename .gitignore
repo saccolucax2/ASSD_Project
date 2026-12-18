@@ -1,0 +1,8 @@
+__pycache__/
+*.py[cod]
+VPN/
+*.aux
+*.log
+*.out
+*.toc
+.DS_Store
